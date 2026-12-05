@@ -1,2 +1,12 @@
 node_modules
+dist
+.git
+.github
+.vscode
 .env
+.env.*
+!.env.example
+volumes
+pgadmin
+src/common/prisma/generated
+scripts/scrapping/output

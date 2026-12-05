@@ -212,9 +212,6 @@ importers:
       module-alias:
         specifier: ^2.3.5
         version: 2.3.5
-      prettier:
-        specifier: ^3.10.2
-        version: 3.10.2
       prisma:
         specifier: 7.10.1
         version: 7.10.1(@types/node@26.6.11)(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@7.0.2)
@@ -230,12 +227,6 @@ importers:
       puppeteer-extra-plugin-stealth:
         specifier: ^2.11.2
         version: 2.11.2(puppeteer-extra@3.3.6(puppeteer-core@26.0.0)(puppeteer@26.0.0)(supports-color@5.5.0))(supports-color@5.5.0)
-      rimraf:
-        specifier: ^6.1.4
-        version: 6.1.4
-      typescript:
-        specifier: ^7.0.2
-        version: 7.0.2
     devDependencies:
       '@types/lodash':
         specifier: ^4.17.28
@@ -246,9 +237,18 @@ importers:
       nodemon:
         specifier: ^3.1.14
         version: 3.1.14
+      prettier:
+        specifier: ^3.10.2
+        version: 3.10.2
+      rimraf:
+        specifier: ^6.1.4
+        version: 6.1.4
       tsx:
         specifier: ^4.23.15
         version: 4.23.15
+      typescript:
+        specifier: ^7.0.2
+        version: 7.0.2
 
 packages:
 
