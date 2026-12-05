@@ -1,6 +1,9 @@
+import { Logger } from '@common/utils/logger.utils';
 import { Client, Events } from 'discord.js';
 
 export class BotGlobalEvent {
+	private readonly logger = new Logger('BOT');
+
 	constructor(private readonly client: Client) {}
 
 	public init(): void {
@@ -10,7 +13,7 @@ export class BotGlobalEvent {
 
 	private setEventOnRunBot(): void {
 		this.client.once(Events.ClientReady, async (c) => {
-			console.log(`ℹ️  Bot ready ! Logged in as ${c.user.tag}`);
+			this.logger.info(`Ready, logged in as ${c.user.tag}`);
 		});
 	}
 

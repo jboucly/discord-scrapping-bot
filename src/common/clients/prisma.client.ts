@@ -8,8 +8,9 @@ const adapter = new PrismaPg({ connectionString: process.env.DATABASE_URL });
 
 /**
  * @description Shared Prisma client used by every service and repository.
+ * Every query is logged in development; production only keeps warnings and errors, to keep the logs readable.
  */
 export const prismaClient = new PrismaClient({
 	adapter,
-	log: ['query', 'info', 'warn', 'error']
+	log: process.env.NODE_ENV === 'production' ? ['warn', 'error'] : ['query', 'info', 'warn', 'error']
 });

@@ -1,0 +1,56 @@
+# Production stack: PostgreSQL, one-shot migrations, then the bot.
+# Every variable comes from .env.prd (see .env.prd.example); no port is published on the host.
+# Update: docker compose pull && docker compose up -d (see docs/deployment.md)
+
+name: discord-bot
+
+# Rotate the json-file logs so they cannot fill the disk (5 x 10 MB per container)
+x-logging: &logging
+    driver: json-file
+    options:
+        max-size: 10m
+        max-file: '5'
+
+services:
+    postgres:
+        image: postgres:18
+        env_file: .env.prd
+        restart: unless-stopped
+        volumes:
+            # Postgres 18+ images keep the data in a versioned sub-folder of /var/lib/postgresql
+            - postgres-data:/var/lib/postgresql
+        healthcheck:
+            test: ['CMD-SHELL', 'pg_isready -U "$${POSTGRES_USER}" -d "$${POSTGRES_DB}"']
+            interval: 10s
+            timeout: 5s
+            retries: 5
+        logging: *logging
+
+    # Applies the pending Prisma migrations, then exits; the bot only starts if it succeeded
+    migrate:
+        image: ghcr.io/jboucly/discord-scrapping-bot:2
+        env_file: .env.prd
+        command: ['pnpm', 'db:deploy']
+        restart: 'no'
+        depends_on:
+            postgres:
+                condition: service_healthy
+        logging: *logging
+
+    bot:
+        image: ghcr.io/jboucly/discord-scrapping-bot:2
+        env_file: .env.prd
+        restart: unless-stopped
+        # Chromium needs more shared memory than the 64 MB Docker default
+        shm_size: 1gb
+        # Reaps the Chromium child processes left behind by Puppeteer
+        init: true
+        depends_on:
+            postgres:
+                condition: service_healthy
+            migrate:
+                condition: service_completed_successfully
+        logging: *logging
+
+volumes:
+    postgres-data:

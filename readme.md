@@ -172,21 +172,21 @@ $ git tag 2.0.0
 $ git push origin 2.0.0
 ```
 
-## Docker image
+## Production
 
-Create your `.env.prd` file with the following content from the `.env.example` file.
-
-Pull the published image, or build it locally:
+Production runs with [`docker-compose.prod.yml`](docker-compose.prod.yml): PostgreSQL (named volume, no published port), a one-shot `migrate` service (`pnpm db:deploy`) and the bot, using the published image pinned to the `:2` tag.
 
 ```bash
-$ docker pull ghcr.io/jboucly/discord-scrapping-bot:latest
-# or
-$ docker build -t ghcr.io/jboucly/discord-scrapping-bot:latest .
+# .env.prd from .env.prd.example (Discord, crons, PostgreSQL credentials)
+$ docker compose -f docker-compose.prod.yml up -d
+
+# Register the slash commands (first start, or when a command changed)
+$ docker compose -f docker-compose.prod.yml exec bot node dist/deploy-commands.js
+
+# Update to the latest 2.x release
+$ docker compose -f docker-compose.prod.yml pull && docker compose -f docker-compose.prod.yml up -d
 ```
 
-Apply the database migrations, then start the container:
+The full guide (configuration, slash commands, updates, backups with a daily `pg_dump`) is in [docs/deployment.md](docs/deployment.md).
 
-```bash
-$ docker run --rm --env-file .env.prd --add-host=host.docker.internal:host-gateway ghcr.io/jboucly/discord-scrapping-bot:latest pnpm db:deploy
-$ docker run -d --name discord-bot-prd --env-file .env.prd --add-host=host.docker.internal:host-gateway ghcr.io/jboucly/discord-scrapping-bot:latest
-```
+To build the image locally: `docker build -t ghcr.io/jboucly/discord-scrapping-bot:2 .`

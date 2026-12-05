@@ -1,6 +1,7 @@
 import { prismaClient } from '@common/clients/prisma.client';
 import { IEvent } from '@common/interfaces/event.interface';
 import { Missions } from '@common/prisma/generated/client';
+import { Logger } from '@common/utils/logger.utils';
 import { CronJob } from 'cron';
 import { format } from 'date-fns';
 import { Client, EmbedBuilder, TextChannel } from 'discord.js';
@@ -10,6 +11,8 @@ import { MissionNotification, MissionToTrack } from '../interfaces/mission-notif
 import { PyloteJobs } from '../interfaces/pylote-jobs.interface';
 
 export class MissionCommandEvent implements IEvent {
+	private readonly logger = new Logger('MISSION');
+
 	public async startCronJobs(client: Client): Promise<void> {
 		const crontab = process.env.MISSION_CRON;
 		if (isNil(crontab)) throw new Error('Crontab for mission not found');
@@ -17,11 +20,17 @@ export class MissionCommandEvent implements IEvent {
 		// Skip ticks while the previous run is not finished, to avoid sending the same mission twice
 		CronJob.from({
 			cronTime: crontab,
-			onTick: async () => await this.sendMissionNotification(client),
+			onTick: async () => {
+				try {
+					await this.sendMissionNotification(client);
+				} catch (error) {
+					this.logger.error('Run failed', error);
+				}
+			},
 			waitForCompletion: true,
 			start: true
 		});
-		console.info('ℹ️  Mission cron jobs started with crontab :', crontab);
+		this.logger.info(`Cron job started with crontab "${crontab}"`);
 	}
 
 	public async sendMissionNotification(client: Client): Promise<void> {
@@ -41,7 +50,7 @@ export class MissionCommandEvent implements IEvent {
 				) as TextChannel;
 
 				if (isNil(channel)) {
-					console.error('Channel not found');
+					this.logger.error(`Channel ${missionSearch.channelId} not found`);
 					return;
 				}
 
@@ -64,12 +73,11 @@ export class MissionCommandEvent implements IEvent {
 					});
 				}
 
-				console.info(
-					`ℹ️  ${nbMessage} missions notification send to ${channel.name}: ${channel.id}\n⏰ ${format(
-						new Date(),
-						'dd/MM/yyyy HH:mm:ss'
-					)}\n———————————————————————————————————————————————————————————`
-				);
+				for (const mission of missionToSend) {
+					this.logger.info(`Mission sent to #${channel.name}: ${mission.name} (${mission.url})`);
+				}
+
+				this.logger.info(`${nbMessage} mission(s) sent to #${channel.name} (${channel.id})`);
 			}
 		}
 	}

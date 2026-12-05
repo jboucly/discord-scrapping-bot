@@ -1,8 +1,8 @@
 import { prismaClient } from '@common/clients/prisma.client';
 import { IEvent } from '@common/interfaces/event.interface';
 import { AdTrackers, AdTrackerType, Prisma, TreatyAdTracker } from '@common/prisma/generated/client';
+import { Logger } from '@common/utils/logger.utils';
 import { CronJob } from 'cron';
-import { format } from 'date-fns';
 import { Client, EmbedBuilder, TextChannel } from 'discord.js';
 import { isNil } from 'lodash';
 import { Ad } from '../types/ad.type';
@@ -11,6 +11,7 @@ import { LbcTrackerProvider } from './providers/lbc-tracker.provider';
 import { OuestfranceImmoTrackerProvider } from './providers/ouestfrance-immo-tracker.provider';
 
 export class AdTrackerCommandEvent implements IEvent {
+	private readonly logger = new Logger('AD TRACKER');
 	private lbcTrackerProvider = new LbcTrackerProvider();
 	private immoNotaryProvider = new ImmoNotaryProvider();
 	private ouestfranceImmoTrackerProvider = new OuestfranceImmoTrackerProvider();
@@ -22,12 +23,18 @@ export class AdTrackerCommandEvent implements IEvent {
 		// Scraping can last longer than the cron interval: skip ticks while the previous run is not finished
 		CronJob.from({
 			cronTime: crontab,
-			onTick: async () => await this.sendAdsNotifications(client),
+			onTick: async () => {
+				try {
+					await this.sendAdsNotifications(client);
+				} catch (error) {
+					this.logger.error('Run failed', error);
+				}
+			},
 			waitForCompletion: true,
 			start: true
 		});
 
-		console.info('ℹ️  Ad Tracker cron jobs started with crontab :', crontab);
+		this.logger.info(`Cron job started with crontab "${crontab}"`);
 	}
 
 	/**
@@ -35,9 +42,12 @@ export class AdTrackerCommandEvent implements IEvent {
 	 */
 	private async sendAdsNotifications(client: Client): Promise<void> {
 		let nbMessage = 0;
+		const startedAt = Date.now();
 		const allAdTracker = await prismaClient.adTrackers.findMany({
 			include: { TreatyAdTracker: true }
 		});
+
+		this.logger.info(`Run started for ${allAdTracker.length} tracker(s)`);
 
 		for (const adTracker of allAdTracker) {
 			try {
@@ -45,23 +55,15 @@ export class AdTrackerCommandEvent implements IEvent {
 			} catch (error) {
 				// The tracker was deleted (/ad-tracker disabled) while its ads were being scraped
 				if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2003') {
-					console.warn(
-						`[ADS TRACKER EVENT] - Ad tracker "${adTracker.name}" deleted during the run, skipped`
-					);
+					this.logger.warn(`Tracker "${adTracker.name}" deleted during the run, skipped`);
 					continue;
 				}
 
-				console.error(`[ADS TRACKER EVENT] - Error while processing ad tracker "${adTracker.name}"`);
-				console.error(error);
+				this.logger.error(`Error while processing tracker "${adTracker.name}"`, error);
 			}
 		}
 
-		console.info(
-			`ℹ️  ${nbMessage} ads notification send \n⏰ ${format(
-				new Date(),
-				'dd/MM/yyyy HH:mm:ss'
-			)}\n———————————————————————————————————————————————————————————`
-		);
+		this.logger.info(`Run finished: ${nbMessage} ad(s) sent in ${Math.round((Date.now() - startedAt) / 1000)}s`);
 	}
 
 	/**
@@ -75,7 +77,7 @@ export class AdTrackerCommandEvent implements IEvent {
 		const channel = client.channels.cache.find((channel: any) => channel.id === adTracker.channelId) as TextChannel;
 
 		if (isNil(channel)) {
-			console.error(`[ADS TRACKER EVENT] - Channel ${adTracker.channelId} not found for "${adTracker.name}"`);
+			this.logger.error(`Channel ${adTracker.channelId} not found for tracker "${adTracker.name}"`);
 			return nbMessage;
 		}
 
@@ -94,8 +96,16 @@ export class AdTrackerCommandEvent implements IEvent {
 				});
 				await this.saveTreatyAds(ad, adTracker.id);
 				nbMessage++;
+
+				this.logger.info(
+					`Ad sent for "${adTracker.name}" to #${channel.name}: ${ad.title} (${this.getUrl(ad.url, adTracker.type)})`
+				);
 			}
 		}
+
+		this.logger.info(
+			`Tracker "${adTracker.name}" (${adTracker.type}): ${ads.length} ad(s) found, ${nbMessage} new sent`
+		);
 
 		return nbMessage;
 	}
