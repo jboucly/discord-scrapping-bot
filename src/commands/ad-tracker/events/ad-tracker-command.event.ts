@@ -1,6 +1,6 @@
 import { prismaClient } from '@common/clients/prisma.client';
 import { IEvent } from '@common/interfaces/event.interface';
-import { AdTrackers, AdTrackerType, TreatyAdTracker } from '@prisma/client';
+import { AdTrackers, AdTrackerType, TreatyAdTracker } from '@common/prisma/generated/client';
 import { CronJob } from 'cron';
 import { format } from 'date-fns';
 import { Client, EmbedBuilder, TextChannel } from 'discord.js';

@@ -106,3 +106,6 @@ dist
 
 volumes/
 scripts/scrapping/output/
+
+# Prisma generated client
+src/common/prisma/generated/

@@ -1,6 +1,7 @@
 import { prismaClient } from '@common/clients/prisma.client';
-import { Daily } from '@prisma/client';
+import { Daily } from '@common/prisma/generated/client';
 import { CronJob } from 'cron';
+import TransformCrontab from 'cronstrue';
 import {
 	ActionRowBuilder,
 	ChannelType,
@@ -19,7 +20,6 @@ import { CommandOptionsUtils } from '../../common/utils/command-options.utils';
 import { SetDevBotReact } from '../../common/utils/react.utils';
 import { DailyOptionsHoursChoices, DailyOptionsMinutesChoices } from './constants/daily-option-choice.constant';
 import { DailyOptions } from './enums/daily-option.enum';
-const TransformCrontab = require('cronstrue');
 
 function createEmbeds(daily: Daily[]): EmbedBuilder[] {
 	const valToReturn: EmbedBuilder[] = [];

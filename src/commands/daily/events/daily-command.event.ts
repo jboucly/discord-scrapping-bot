@@ -1,6 +1,6 @@
 import { prismaClient } from '@common/clients/prisma.client';
 import { IEvent } from '@common/interfaces/event.interface';
-import { Daily } from '@prisma/client';
+import { Daily } from '@common/prisma/generated/client';
 import { CronJob } from 'cron';
 import { Client, TextChannel } from 'discord.js';
 import { isNil } from 'lodash';

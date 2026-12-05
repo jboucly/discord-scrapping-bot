@@ -2,7 +2,7 @@ import { ITrackerProvider } from '@commands/ad-tracker/interfaces/tracker-provid
 import { Ad } from '@commands/ad-tracker/types/ad.type';
 import { sleep } from '@common/clients/puppeteer.client';
 import { PuppeteerUtils } from '@common/utils/puppeteer.utils';
-import { AdTrackers } from '@prisma/client';
+import { AdTrackers } from '@common/prisma/generated/client';
 import puppeteer from 'puppeteer';
 
 export class OuestfranceImmoTrackerProvider implements ITrackerProvider {

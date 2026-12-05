@@ -1,6 +1,6 @@
 import { prismaClient } from '@common/clients/prisma.client';
 import { ICommand } from '@common/interfaces/command.interface';
-import { Missions } from '@prisma/client';
+import { Missions } from '@common/prisma/generated/client';
 import { ChatInputCommandInteraction, Client, EmbedBuilder } from 'discord.js';
 import { isNil } from 'lodash';
 

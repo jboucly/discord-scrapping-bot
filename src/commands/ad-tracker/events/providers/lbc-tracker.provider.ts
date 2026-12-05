@@ -2,7 +2,7 @@ import { ITrackerProvider } from '@commands/ad-tracker/interfaces/tracker-provid
 import { Ad } from '@commands/ad-tracker/types/ad.type';
 import puppeteer, { sleep } from '@common/clients/puppeteer.client';
 import { PuppeteerUtils } from '@common/utils/puppeteer.utils';
-import { AdTrackers } from '@prisma/client';
+import { AdTrackers } from '@common/prisma/generated/client';
 
 export class LbcTrackerProvider implements ITrackerProvider {
 	public async getAds(adTracker: AdTrackers): Promise<Ad[]> {

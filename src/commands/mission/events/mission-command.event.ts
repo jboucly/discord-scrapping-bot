@@ -1,8 +1,6 @@
-import fetch from 'node-fetch';
-
 import { prismaClient } from '@common/clients/prisma.client';
 import { IEvent } from '@common/interfaces/event.interface';
-import { Missions } from '@prisma/client';
+import { Missions } from '@common/prisma/generated/client';
 import { CronJob } from 'cron';
 import { format } from 'date-fns';
 import { Client, EmbedBuilder, TextChannel } from 'discord.js';

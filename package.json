@@ -7,10 +7,10 @@
 	"author": "jboucly <julien.boucly@outlook.com>",
 	"license": "MIT",
 	"engines": {
-		"node": "22.11.0"
+		"node": "26.14.0"
 	},
 	"scripts": {
-		"heroku-postbuild": "yarn build && mkdir ./.cache && mv /app/.cache/puppeteer ./.cache",
+		"heroku-postbuild": "pnpm db:generate && pnpm build && mkdir ./.cache && mv /app/.cache/puppeteer ./.cache",
 		"dev": "nodemon",
 		"start": "node dist/index.js",
 		"build": "rimraf dist && tsc",
@@ -28,36 +28,34 @@
 		"db:migrate:dev": "prisma migrate dev"
 	},
 	"dependencies": {
-		"@prisma/client": "6.3.1",
-		"cron": "^3.5.0",
-		"cronstrue": "^2.54.0",
-		"date-fns": "^4.1.0",
-		"discord.js": "14.17.2",
-		"dotenv": "^16.4.7",
-		"lodash": "^4.17.21",
-		"module-alias": "^2.2.3",
-		"node-cron": "^3.0.3",
-		"node-fetch": "^2.7.0",
-		"prettier": "^3.5.1",
-		"prisma": "^6.3.1",
+		"@prisma/adapter-pg": "7.10.1",
+		"@prisma/client": "7.10.1",
+		"cron": "^4.4.2",
+		"cronstrue": "^3.59.0",
+		"date-fns": "^4.4.0",
+		"discord.js": "14.28.1",
+		"dotenv": "^18.0.10",
+		"lodash": "^4.18.1",
+		"module-alias": "^2.3.5",
+		"prettier": "^3.10.2",
+		"prisma": "7.10.1",
+		"puppeteer": "^26.0.0",
 		"puppeteer-extra": "^3.3.6",
 		"puppeteer-extra-plugin-adblocker": "^2.13.6",
 		"puppeteer-extra-plugin-stealth": "^2.11.2",
-		"rimraf": "^6.0.1",
-		"typescript": "^5.7.3"
+		"rimraf": "^6.1.4",
+		"typescript": "^7.0.2"
 	},
 	"devDependencies": {
-		"@types/cron": "^2.4.3",
-		"@types/lodash": "^4.17.15",
-		"@types/node-cron": "^3.0.11",
-		"@types/node-fetch": "^2.6.12",
-		"@types/puppeteer": "^7.0.4",
-		"nodemon": "^3.1.9",
-		"ts-node": "^10.9.2"
+		"@types/lodash": "^4.17.28",
+		"@types/node": "^26.6.11",
+		"nodemon": "^3.1.14",
+		"tsx": "^4.23.15"
 	},
 	"_moduleAliases": {
 		"@common": "./dist/common",
 		"@events": "./dist/events",
 		"@commands": "./dist/commands"
-	}
+	},
+	"packageManager": "pnpm@12.26.0"
 }

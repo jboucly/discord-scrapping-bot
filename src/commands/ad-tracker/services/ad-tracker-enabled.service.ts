@@ -2,7 +2,7 @@ import { prismaClient } from '@common/clients/prisma.client';
 import { ICommand } from '@common/interfaces/command.interface';
 import { AdTrackerRepository } from '@common/repositories/adTracker.repository';
 import { isValidHttpUrl } from '@common/utils/string.utils';
-import { AdTrackers, AdTrackerType } from '@prisma/client';
+import { AdTrackers, AdTrackerType } from '@common/prisma/generated/client';
 import { CacheType, ChatInputCommandInteraction, CommandInteractionOption } from 'discord.js';
 import { isNil } from 'lodash';
 import { AdTrackerOption } from '../enums/ad-tracker-option.enum';

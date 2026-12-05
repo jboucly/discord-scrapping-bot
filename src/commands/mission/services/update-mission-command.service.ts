@@ -1,5 +1,5 @@
 import { prismaClient } from '@common/clients/prisma.client';
-import { Missions } from '@prisma/client';
+import { Missions } from '@common/prisma/generated/client';
 import {
 	ActionRowBuilder,
 	ChatInputCommandInteraction,
