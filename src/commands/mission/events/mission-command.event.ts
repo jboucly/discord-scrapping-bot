@@ -1,6 +1,6 @@
 import { prismaClient } from '@common/clients/prisma.client';
 import { IEvent } from '@common/interfaces/event.interface';
-import { Missions } from '@common/prisma/generated/client';
+import { Missions, Prisma } from '@common/prisma/generated/client';
 import { Logger } from '@common/utils/logger.utils';
 import { CronJob } from 'cron';
 import { format } from 'date-fns';
@@ -9,6 +9,11 @@ import { isNil } from 'lodash';
 import { FreeWorkJob, FreeWorkJobs } from '../interfaces/free-work-jobs.interface';
 import { MissionNotification, MissionToTrack } from '../interfaces/mission-notification.interface';
 import { PyloteJobs } from '../interfaces/pylote-jobs.interface';
+
+/**
+ * @description A mission search with the missions already sent for it.
+ */
+type MissionSearch = Prisma.MissionsGetPayload<{ include: { treaty: true } }>;
 
 export class MissionCommandEvent implements IEvent {
 	private readonly logger = new Logger('MISSION');
@@ -33,53 +38,57 @@ export class MissionCommandEvent implements IEvent {
 		this.logger.info(`Cron job started with crontab "${crontab}"`);
 	}
 
+	/**
+	 * @description Process every mission search; an error on one search does not stop the others.
+	 */
 	public async sendMissionNotification(client: Client): Promise<void> {
-		let allMissions: MissionToTrack[] = [...(await this.getFreeWorkMission())];
-
 		const allMissionSearch = await prismaClient.missions.findMany({ include: { treaty: true } });
 		if (allMissionSearch.length === 0) return;
 
 		for (const missionSearch of allMissionSearch) {
-			for (const missionToTrack of allMissions) {
-				const idToRemove = missionSearch.treaty.map((t) => t.missionTreatyId);
-				const missionToSend = missionToTrack.missions.filter((m) => !idToRemove.includes(m.id));
-				const embedMessages = this.createEmbeds(missionToSend);
-
-				const channel = client.channels.cache.find(
-					(channel: any) => channel.id === missionSearch.channelId
-				) as TextChannel;
-
-				if (isNil(channel)) {
-					this.logger.error(`Channel ${missionSearch.channelId} not found`);
-					return;
-				}
-
-				const nbMessage = embedMessages.length;
-				await this.saveTreastyMission(missionToSend, missionSearch);
-
-				if (embedMessages.length > 10) {
-					let messageToSend = embedMessages;
-
-					while (messageToSend.length > 0) {
-						await channel.send({
-							embeds: messageToSend.splice(0, 10),
-							content: 'Nouvelle mission disponible ! 🚀'
-						});
-					}
-				} else if (embedMessages.length > 0) {
-					await channel.send({
-						embeds: embedMessages,
-						content: 'Nouvelle mission disponible ! 🚀'
-					});
-				}
-
-				for (const mission of missionToSend) {
-					this.logger.info(`Mission sent to #${channel.name}: ${mission.name} (${mission.url})`);
-				}
-
-				this.logger.info(`${nbMessage} mission(s) sent to #${channel.name} (${channel.id})`);
+			try {
+				await this.sendMissionSearchNotifications(client, missionSearch);
+			} catch (error) {
+				this.logger.error(`Error while processing mission search ${missionSearch.id}`, error);
 			}
 		}
+	}
+
+	/**
+	 * @description Fetch the missions matching one search and send the ones not sent yet to its own channel.
+	 */
+	private async sendMissionSearchNotifications(client: Client, missionSearch: MissionSearch): Promise<void> {
+		const channel = client.channels.cache.find(
+			(channel: any) => channel.id === missionSearch.channelId
+		) as TextChannel;
+
+		if (isNil(channel)) {
+			this.logger.error(`Channel ${missionSearch.channelId} not found for mission search ${missionSearch.id}`);
+			return;
+		}
+
+		const treatyIds = missionSearch.treaty.map((t) => t.missionTreatyId);
+		const missionToSend = (await this.getFreeWorkMissions(missionSearch)).filter((m) => !treatyIds.includes(m.id));
+		const embedMessages = this.createEmbeds(missionToSend);
+
+		// Discord accepts at most 10 embeds per message
+		while (embedMessages.length > 0) {
+			await channel.send({
+				embeds: embedMessages.splice(0, 10),
+				content: 'Nouvelle mission disponible ! 🚀'
+			});
+		}
+
+		// Send first, then mark as treated: a failed send is retried on the next run
+		await this.saveTreastyMission(missionToSend, missionSearch);
+
+		for (const mission of missionToSend) {
+			this.logger.info(`Mission sent to #${channel.name}: ${mission.name} (${mission.url})`);
+		}
+
+		this.logger.info(
+			`Mission search ${missionSearch.id}: ${missionToSend.length} mission(s) sent to #${channel.name}`
+		);
 	}
 
 	private createEmbeds(missions: MissionNotification[]): EmbedBuilder[] {
@@ -119,44 +128,37 @@ export class MissionCommandEvent implements IEvent {
 		return valToReturn;
 	}
 
-	private async getFreeWorkMission(): Promise<MissionToTrack[]> {
-		const valToReturn: MissionToTrack[] = [];
-		const allMissionSearch = await prismaClient.missions.findMany();
+	/**
+	 * @description Fetch the latest Free-Work missions matching the keywords of one search, without its forbidden words.
+	 */
+	private async getFreeWorkMissions(missionSearch: Missions): Promise<MissionNotification[]> {
+		if (isNil(process.env.FREE_WORK_URL)) return [];
 
-		if (!isNil(process.env.FREE_WORK_URL) && !isNil(allMissionSearch)) {
-			for (const missionSearch of allMissionSearch) {
-				const toReturn: MissionToTrack = { channelId: missionSearch.channelId, missions: [] };
+		const response = await fetch(
+			`${process.env.FREE_WORK_URL}?contracts=contractor&searchKeywords=${missionSearch.words.join(',')}&order=date&page=1&itemsPerPage=20`
+		);
 
-				const response = await fetch(
-					`${process.env.FREE_WORK_URL}?contracts=contractor&searchKeywords=${missionSearch.words.join(',')}&order=date&page=1&itemsPerPage=20`
-				);
-				const jobs = (await response.json()) as FreeWorkJobs;
-
-				for (const job of jobs['hydra:member']) {
-					if (this.checkNotContainForbiddenWord(job, missionSearch.forbiddenWords)) {
-						toReturn.missions.push({
-							id: `${job.id}`,
-							from: 'freework',
-							name: job.title,
-							date: job.createdAt,
-							city: job.location.label,
-							platform: 'FreeWork',
-							description: job?.description,
-							iconUrl: job?.company?.logo?.medium,
-							skills: job?.skills.map((v) => v.name),
-							durationMonth: job?.durationValue
-								? `${job?.durationValue} ${job?.durationPeriod}`
-								: 'Non mentionné',
-							url: `https://www.free-work.com/fr/tech-it/${job.job.slug}/job-mission/${job.slug}`
-						});
-					}
-				}
-
-				valToReturn.push(toReturn);
-			}
+		if (!response.ok) {
+			throw new Error(`Free-Work API answered ${response.status} ${response.statusText}`);
 		}
 
-		return valToReturn;
+		const jobs = (await response.json()) as FreeWorkJobs;
+
+		return jobs['hydra:member']
+			.filter((job) => this.checkNotContainForbiddenWord(job, missionSearch.forbiddenWords))
+			.map((job) => ({
+				id: `${job.id}`,
+				from: 'freework',
+				name: job.title,
+				date: job.createdAt,
+				city: job.location.label,
+				platform: 'FreeWork',
+				description: job?.description,
+				iconUrl: job?.company?.logo?.medium,
+				skills: job?.skills.map((v) => v.name),
+				durationMonth: job?.durationValue ? `${job?.durationValue} ${job?.durationPeriod}` : 'Non mentionné',
+				url: `https://www.free-work.com/fr/tech-it/${job.job.slug}/job-mission/${job.slug}`
+			}));
 	}
 
 	/**
