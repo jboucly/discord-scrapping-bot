@@ -14,11 +14,13 @@ export class MissionCommandEvent implements IEvent {
 		const crontab = process.env.MISSION_CRON;
 		if (isNil(crontab)) throw new Error('Crontab for mission not found');
 
-		const cron = new CronJob(crontab, async () => {
-			await this.sendMissionNotification(client);
+		// Skip ticks while the previous run is not finished, to avoid sending the same mission twice
+		CronJob.from({
+			cronTime: crontab,
+			onTick: async () => await this.sendMissionNotification(client),
+			waitForCompletion: true,
+			start: true
 		});
-
-		cron.start();
 		console.info('ℹ️  Mission cron jobs started with crontab :', crontab);
 	}
 
