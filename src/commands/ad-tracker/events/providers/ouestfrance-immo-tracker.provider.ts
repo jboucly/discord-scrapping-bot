@@ -1,9 +1,8 @@
 import { ITrackerProvider } from '@commands/ad-tracker/interfaces/tracker-provider.interface';
 import { Ad } from '@commands/ad-tracker/types/ad.type';
-import { sleep } from '@common/clients/puppeteer.client';
+import puppeteer, { sleep } from '@common/clients/puppeteer.client';
 import { PuppeteerUtils } from '@common/utils/puppeteer.utils';
 import { AdTrackers } from '@common/prisma/generated/client';
-import puppeteer from 'puppeteer';
 
 export class OuestfranceImmoTrackerProvider implements ITrackerProvider {
 	public async getAds(adTracker: AdTrackers): Promise<Ad[]> {
@@ -33,10 +32,8 @@ export class OuestfranceImmoTrackerProvider implements ITrackerProvider {
 						const location = element
 							.querySelector('h3[class="card-annonce__content__title"]')
 							?.children.item(1);
-						const price = element.querySelector(
-							'span[class="detail-prix card-annonce__content__price__main"]'
-						);
-						const pricePerM2 = element.querySelector('sup[class="detail-prix__prix-m2"]');
+						const price = element.querySelector('span.card-annonce__content__price__main');
+						const pricePerM2 = element.querySelector('sup.detail-prix__prix-m2');
 
 						const priceTransformed = price ? (price.textContent?.trim() as string) : null;
 
