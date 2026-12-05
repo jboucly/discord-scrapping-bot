@@ -1,6 +1,6 @@
 import { ICommand } from '@common/interfaces/command.interface';
 import { AdTrackerRepository } from '@common/repositories/adTracker.repository';
-import { AdTrackers } from '@prisma/client';
+import { AdTrackers } from '@common/prisma/generated/client';
 import { ChatInputCommandInteraction, Client, EmbedBuilder } from 'discord.js';
 import { isNil } from 'lodash';
 import { getAdTrackerTypeTranslated } from '../utils/ad-tracker-type.utils';

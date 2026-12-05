@@ -1,4 +1,4 @@
-import { AdTrackerType } from '@prisma/client';
+import { AdTrackerType } from '@common/prisma/generated/client';
 import { APIApplicationCommandOptionChoice } from 'discord.js';
 import { AdTrackerTypeEnum } from '../enums/ad-tracker-type.enum';
 

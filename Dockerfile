@@ -1,4 +1,4 @@
-FROM node:22.11.0 AS base
+FROM node:26.14.0 AS base
 
 # Install Chromium and dependencies
 RUN apt-get update && apt-get install -y \
@@ -7,8 +7,7 @@ RUN apt-get update && apt-get install -y \
 	libatk1.0-0 \
 	libcups2 \
 	libdbus-1-3 \
-	libgconf-2-4 \
-	libgdk-pixbuf2.0-0 \
+	libgdk-pixbuf-2.0-0 \
 	libnss3 \
 	libx11-xcb1 \
 	libxrandr2 \
@@ -16,17 +15,23 @@ RUN apt-get update && apt-get install -y \
 	libxtst6 \
 	&& rm -rf /var/lib/apt/lists/*
 
+# Use the system Chromium installed above (can be overridden with --env-file)
+ENV CHROME_BIN=/usr/bin/chromium
+
+# Corepack is no longer bundled with Node 25+, install pnpm directly
+RUN npm install -g pnpm@12.26.0
+
 WORKDIR /app
 
-COPY package.json yarn.lock ./
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 
-RUN yarn install --frozen-lockfile
+RUN pnpm install --frozen-lockfile
 
 COPY . .
 
-RUN yarn db:generate \
-	&& yarn build
+RUN pnpm db:generate \
+	&& pnpm build
 
 EXPOSE $PORT
 
-CMD ["yarn", "start"]
+CMD ["pnpm", "start"]

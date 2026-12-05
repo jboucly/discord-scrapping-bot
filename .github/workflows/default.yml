@@ -3,39 +3,34 @@ name: Build, Quality, Test
 on:
     push:
         branches:
-            - '*' # matches every branch that doesn't contain a '/'
-            - '*/*' # matches every branch containing a single '/'
             - '**' # matches every branch
 
 jobs:
     default:
-        container:
-            image: node:22.11.0
         runs-on: ubuntu-latest
 
         steps:
             - name: Checkout repository
-              uses: actions/checkout@v2
+              uses: actions/checkout@v7
 
-            - name: Get yarn cache directory path
-              id: yarn-cache-dir-path
-              run: echo "::set-output name=dir::$(yarn cache dir)"
+            # Version is read from the `packageManager` field of package.json
+            - name: Setup pnpm
+              uses: pnpm/action-setup@v6
 
-            - name: Cache modules
-              uses: actions/cache@v1.1.2
-              id: yarn-cache
+            - name: Setup Node.js
+              uses: actions/setup-node@v7
               with:
-                  node-version: '12'
-                  path: ${{ steps.yarn-cache-dir-path.outputs.dir }}
-                  key: ${{ runner.os }}-yarn-${{ hashFiles('**/yarn.lock') }}
-                  restore-keys: |
-                      ${{ runner.os }}-yarn-
+                  node-version-file: .nvmrc
+                  cache: pnpm
 
             - name: Install dependencies
-              run: yarn --froze-lockfile
+              run: pnpm install --frozen-lockfile
 
             - name: Prettier
-              run: yarn prettier
+              run: pnpm prettier
+
+            - name: Generate Prisma client
+              run: pnpm db:generate
 
             - name: Build
-              run: yarn build
+              run: pnpm build

@@ -7,7 +7,7 @@
 			"request": "launch",
 			"name": "Start Debug",
 			"runtimeArgs": ["dev"],
-			"runtimeExecutable": "yarn",
+			"runtimeExecutable": "pnpm",
 			"console": "integratedTerminal",
 			"autoAttachChildProcesses": true,
 			"outFiles": ["${workspaceFolder}/**/*.js", "!**/node_modules/**"]
@@ -17,8 +17,8 @@
 			"restart": true,
 			"request": "launch",
 			"name": "Debug Moteur Immo",
-			"runtimeArgs": ["ts-node", "scripts/scrapping/moteurImmo.ts"],
-			"runtimeExecutable": "yarn",
+			"runtimeArgs": ["exec", "tsx", "scripts/scrapping/moteurImmo.ts"],
+			"runtimeExecutable": "pnpm",
 			"console": "integratedTerminal",
 			"autoAttachChildProcesses": true,
 			"outFiles": ["${workspaceFolder}/**/*.js", "!**/node_modules/**"]

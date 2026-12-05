@@ -1,4 +1,4 @@
-import { AdTrackerType } from '@prisma/client';
+import { AdTrackerType } from '@common/prisma/generated/client';
 
 export const CheckUrlAdTrackerUtil = (url: string | undefined, type: AdTrackerType): boolean => {
 	if (!url) return false;

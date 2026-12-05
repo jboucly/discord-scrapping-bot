@@ -1,5 +1,5 @@
 import { prismaClient } from '@common/clients/prisma.client';
-import { AdTrackerLocalStorage, AdTrackers, AdTrackerType, Prisma } from '@prisma/client';
+import { AdTrackerLocalStorage, AdTrackers, AdTrackerType, Prisma } from '@common/prisma/generated/client';
 
 export class AdTrackerRepository {
 	public findMany(

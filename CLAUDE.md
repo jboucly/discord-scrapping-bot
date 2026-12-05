@@ -1,0 +1,56 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+## Project
+
+Discord bot (discord.js v14, TypeScript, Prisma/PostgreSQL) that posts scheduled notifications to Discord channels: daily stand-up reminders, freelance mission alerts (Free-Work / Pylote APIs) and real-estate ad tracking scraped with Puppeteer (LeBonCoin, OuestFrance Immo, Immobilier Notaire, Moteur Immo). Node 26.14.0 (`.nvmrc`), pnpm 12 (`packageManager` field).
+
+## Commands
+
+```bash
+pnpm install --frozen-lockfile  # install (build scripts allowed in pnpm-workspace.yaml `allowBuilds`)
+cp .env.example .env            # then fill TOKEN, CLIENT_ID, GUILD_ID, crons, DATABASE_URL…
+docker-compose up -d postgresql # local Postgres on port 5455 (omit service name to also start pgAdmin on :3500)
+pnpm db:generate                # generate Prisma client into src/common/prisma/generated (gitignored, required before build/dev)
+
+pnpm dev                        # nodemon: build + deploy slash commands + run with --inspect=9234 on every change in src/
+pnpm build                      # rimraf dist && tsc
+pnpm start                      # node dist/index.js
+pnpm run deploy                 # register slash commands (node dist/deploy-commands.js, needs a build). NOT `pnpm deploy`, a pnpm built-in
+
+pnpm prettier                   # check formatting (CI runs this + build)
+pnpm prettier:fix
+
+pnpm db:migrate:create          # create a migration without applying
+pnpm db:migrate:dev             # create/apply migrations in dev
+pnpm db:deploy                  # apply migrations (prod)
+```
+
+There is no test suite and no linter besides Prettier; CI (`.github/workflows/default.yml`) only runs `pnpm prettier`, `pnpm db:generate` and `pnpm build`. Deployment is done with the Docker image (`Dockerfile`, `scripts/start-prod.sh`).
+
+## Architecture
+
+- **Entry**: [src/index.ts](src/index.ts) loads `dotenv` and `module-alias/register`, then [src/discord-bot.ts](src/discord-bot.ts) logs in and initialises two event classes in [src/events/](src/events/):
+  - `BotGlobalEvent`: ready log + message listeners (`ping` → latency, `quoi` → `Feur`).
+  - `BotCommandEvent`: builds the command collection from [src/commands/index.ts](src/commands/index.ts), dispatches `InteractionCreate` to `command.execute(interaction, client)`, and **starts each feature's cron jobs** via a `switch` on the command name.
+- **Path aliases** `@common/*`, `@events/*`, `@commands/*` are declared twice: in `tsconfig.json` (`paths`, for tsc) and in `package.json` `_moduleAliases` (pointing to `./dist/...`, for runtime). Keep both in sync when adding an alias; code only runs from compiled `dist/`. `scripts/scrapping/*.ts` are run with `pnpm exec tsx`.
+- **Feature module layout** (`src/commands/<feature>/`):
+  - `<feature>.command.ts`: default export `{ data: SlashCommandBuilder…toJSON(), execute }`. Sub-commands are `enabled` / `disabled` / `list` / `update`.
+  - `services/<feature>.service.ts`: router that picks the sub-command service (`*-enabled.service.ts`, etc.), each implementing `ICommand`.
+  - `events/<feature>-command.event.ts`: implements `IEvent.startCronJobs(client)`; the cron job reads DB rows, fetches new items, sends embeds to the stored `channelId`, and records already-sent items in a `Treaty*` table to avoid duplicates.
+  - `enums/`, `utils/`, `interfaces/`, `types/` as needed.
+- **Adding a slash command**: create the module, add it to the `Commands` array in [src/commands/index.ts](src/commands/index.ts), add its cron startup case in `BotCommandEvent.setCollection` if it has scheduled work, then run `pnpm run deploy` (dev does this automatically) so Discord registers it.
+- **Crons**: `MISSION_CRON` and `AD_TRACKER_CRON` come from env (six-field cron with seconds, `cron` package); each `Daily` row stores its own crontab. Daily crons are only loaded at startup.
+- **Ad tracker**:
+  - Providers in [src/commands/ad-tracker/events/providers/](src/commands/ad-tracker/events/providers/) implement `ITrackerProvider.getAds(adTracker)` using `puppeteer-extra` with Stealth + Adblocker ([src/common/clients/puppeteer.client.ts](src/common/clients/puppeteer.client.ts)); browser config (incl. `CHROME_BIN`) is in `PuppeteerUtils`.
+  - Adding a site requires touching: the Prisma `AdTrackerType` enum (+ migration), `AdTrackerTypeEnum`, `ad-tracker-type.utils.ts` (choice labels), `check-url-ad-tracker.util.ts`, and the `getAds` / `getUrl` switches in `ad-tracker-command.event.ts`.
+  - `MOTEUR_IMMO` is configured through a Discord modal where the user pastes a JSON local-storage query (validated by `CheckMotorImmoLocalStorageQuery`, must contain `searchType: "classic"`); it is stored in `AdTrackerLocalStorage` (one row per tracker). It has no provider in the cron `getAds` switch yet.
+- **Data access**: Prisma 7 with the `prisma-client` generator (CJS) and the `@prisma/adapter-pg` driver adapter; the DB URL lives in [prisma.config.ts](prisma.config.ts), not in the schema. Import models/types from `@common/prisma/generated/client`, never `@prisma/client`. Shared `prismaClient` in [src/common/clients/prisma.client.ts](src/common/clients/prisma.client.ts). Ad tracker code is moving to repositories in [src/common/repositories/](src/common/repositories/); older services still call `prismaClient` directly.
+- **[scripts/scrapping/](scripts/scrapping/)**: standalone Puppeteer experiments per site, excluded from `tsconfig`; used to prototype selectors before porting them into a provider.
+
+## Conventions
+
+- Prettier: tabs (width 4), single quotes, print width 120, no trailing commas.
+- JSDoc blocks in this project use the `@description` tag.
+- Commits follow Conventional Commits with a scope, e.g. `feat(ad-tracker): …`, `refactor(logging): …`.

@@ -2,7 +2,7 @@ import { prismaClient } from '@common/clients/prisma.client';
 import { ICommand } from '@common/interfaces/command.interface';
 import { AdTrackerRepository } from '@common/repositories/adTracker.repository';
 import { AdTrackerLocalStorageRepository } from '@common/repositories/adTrackerLocalStorage.repository';
-import { AdTrackers, AdTrackerType } from '@prisma/client';
+import { AdTrackers, AdTrackerType } from '@common/prisma/generated/client';
 import {
 	ActionRowBuilder,
 	ChatInputCommandInteraction,

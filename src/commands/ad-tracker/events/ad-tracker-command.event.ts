@@ -1,6 +1,6 @@
 import { prismaClient } from '@common/clients/prisma.client';
 import { IEvent } from '@common/interfaces/event.interface';
-import { AdTrackers, AdTrackerType, TreatyAdTracker } from '@prisma/client';
+import { AdTrackers, AdTrackerType, Prisma, TreatyAdTracker } from '@common/prisma/generated/client';
 import { CronJob } from 'cron';
 import { format } from 'date-fns';
 import { Client, EmbedBuilder, TextChannel } from 'discord.js';
@@ -19,47 +19,40 @@ export class AdTrackerCommandEvent implements IEvent {
 		const crontab = process.env.AD_TRACKER_CRON;
 		if (isNil(crontab)) throw new Error('Crontab for ad tracker not found');
 
-		const cron = new CronJob(crontab, async () => {
-			await this.sendAdsNotifications(client);
+		// Scraping can last longer than the cron interval: skip ticks while the previous run is not finished
+		CronJob.from({
+			cronTime: crontab,
+			onTick: async () => await this.sendAdsNotifications(client),
+			waitForCompletion: true,
+			start: true
 		});
 
-		cron.start();
 		console.info('ℹ️  Ad Tracker cron jobs started with crontab :', crontab);
 	}
 
+	/**
+	 * @description Process every ad tracker; an error on one tracker does not stop the others.
+	 */
 	private async sendAdsNotifications(client: Client): Promise<void> {
 		let nbMessage = 0;
 		const allAdTracker = await prismaClient.adTrackers.findMany({
 			include: { TreatyAdTracker: true }
 		});
 
-		for await (const adTracker of allAdTracker) {
-			const ads = await this.getAds(adTracker);
-
-			const channel = client.channels.cache.find(
-				(channel: any) => channel.id === adTracker.channelId
-			) as TextChannel;
-
-			if (isNil(channel)) {
-				console.error('[ADS TRACKER EVENT] - Channel not found');
-				return;
-			}
-
-			for await (const ad of ads) {
-				const treatyAd = await prismaClient.treatyAdTracker.findFirst({
-					where: { adTrackerId: adTracker.id, url: ad.url }
-				});
-
-				if (!treatyAd) {
-					const embedMessage = this.createEmbeds(ad, adTracker.type);
-					await this.saveTreatyAds(ad, adTracker.id);
-
-					await channel.send({
-						embeds: [embedMessage],
-						content: `New ads for research : ${adTracker.name} 🚀`
-					});
-					nbMessage++;
+		for (const adTracker of allAdTracker) {
+			try {
+				nbMessage += await this.sendAdTrackerNotifications(client, adTracker);
+			} catch (error) {
+				// The tracker was deleted (/ad-tracker disabled) while its ads were being scraped
+				if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2003') {
+					console.warn(
+						`[ADS TRACKER EVENT] - Ad tracker "${adTracker.name}" deleted during the run, skipped`
+					);
+					continue;
 				}
+
+				console.error(`[ADS TRACKER EVENT] - Error while processing ad tracker "${adTracker.name}"`);
+				console.error(error);
 			}
 		}
 
@@ -69,6 +62,42 @@ export class AdTrackerCommandEvent implements IEvent {
 				'dd/MM/yyyy HH:mm:ss'
 			)}\n———————————————————————————————————————————————————————————`
 		);
+	}
+
+	/**
+	 * @description Scrape the ads of one ad tracker and send the ones not sent yet to its channel.
+	 * @returns The number of messages sent
+	 */
+	private async sendAdTrackerNotifications(client: Client, adTracker: AdTrackers): Promise<number> {
+		let nbMessage = 0;
+		const ads = await this.getAds(adTracker);
+
+		const channel = client.channels.cache.find((channel: any) => channel.id === adTracker.channelId) as TextChannel;
+
+		if (isNil(channel)) {
+			console.error(`[ADS TRACKER EVENT] - Channel ${adTracker.channelId} not found for "${adTracker.name}"`);
+			return nbMessage;
+		}
+
+		for await (const ad of ads) {
+			const treatyAd = await prismaClient.treatyAdTracker.findFirst({
+				where: { adTrackerId: adTracker.id, url: ad.url }
+			});
+
+			if (!treatyAd) {
+				const embedMessage = this.createEmbeds(ad, adTracker.type);
+
+				// Send first, then mark as treated: a failed send (e.g. missing channel access) is retried next run
+				await channel.send({
+					embeds: [embedMessage],
+					content: `New ads for research : ${adTracker.name} 🚀`
+				});
+				await this.saveTreatyAds(ad, adTracker.id);
+				nbMessage++;
+			}
+		}
+
+		return nbMessage;
 	}
 
 	/**

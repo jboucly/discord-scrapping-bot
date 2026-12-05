@@ -2,7 +2,7 @@ import { ITrackerProvider } from '@commands/ad-tracker/interfaces/tracker-provid
 import { Ad } from '@commands/ad-tracker/types/ad.type';
 import puppeteer, { sleep } from '@common/clients/puppeteer.client';
 import { PuppeteerUtils } from '@common/utils/puppeteer.utils';
-import { AdTrackers } from '@prisma/client';
+import { AdTrackers } from '@common/prisma/generated/client';
 
 export class ImmoNotaryProvider implements ITrackerProvider {
 	public async getAds(adTracker: AdTrackers): Promise<Ad[]> {
@@ -17,14 +17,11 @@ export class ImmoNotaryProvider implements ITrackerProvider {
 			await PuppeteerUtils.autoScroll(page);
 			await sleep(Math.random() * 2000 + 1000);
 
-			const cookieButton = await page.waitForSelector('button[class="tarteaucitronCTAButton tarteaucitronDeny"]');
-
-			if (cookieButton) {
-				await cookieButton.click();
-				await cookieButton.dispose();
-				await sleep(Math.random() * 2000 + 1000);
-				await page.waitForSelector('div[class="colonne_liste_annonces"]');
-			}
+			// Deny cookies through the DOM: the banner button exists but is not always clickable with the mouse
+			await page.evaluate(() =>
+				(document.querySelector('#tarteaucitronAllDenied') as HTMLElement | null)?.click()
+			);
+			await page.waitForSelector('inotr-bloc-annonce', { timeout: 15000 });
 
 			const ads: Ad[] = await page.$$eval('inotr-bloc-annonce', (elements: Element[]) =>
 				elements.map((element) => {
@@ -49,7 +46,7 @@ export class ImmoNotaryProvider implements ITrackerProvider {
 		} catch (error) {
 			await browser.close();
 
-			console.error('[ADS TRACKER EVENT] - Error while getting ads for LBC');
+			console.error('[ADS TRACKER EVENT] - Error while getting ads for Immobilier Notaire');
 			console.error(error);
 			return [];
 		}

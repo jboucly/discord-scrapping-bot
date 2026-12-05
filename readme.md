@@ -86,7 +86,7 @@ Example :
 ### Prerequisites
 
 - Node.js
-- Yarn
+- pnpm
 - Docker
 - Docker-compose
 - Discord bot token
@@ -99,7 +99,7 @@ Example :
 Install dependencies :
 
 ```bash
-$ yarn --frozen-lockfile
+$ pnpm install --frozen-lockfile
 ```
 
 Create your `.env` file with the following content from the `.env.example` file.
@@ -124,17 +124,17 @@ $ docker-compose up -d postgresql
 Before running the app, you need to generate the Prisma client.
 
 ```bash
-$ yarn db:generate
+$ pnpm db:generate
 ```
 
 Run the app :
 
 ```bash
 # development
-$ yarn dev
+$ pnpm dev
 
 # production mode
-$ yarn build && yarn start
+$ pnpm build && pnpm start
 ```
 
 If you want to run the bot with debug mode, you can run with F5 in VSCode.
@@ -143,19 +143,19 @@ If you want to run the bot with debug mode, you can run with F5 in VSCode.
 
 ```bash
 # To generate client
-$ yarn db:generate
+$ pnpm db:generate
 
 # To deploy migration
-$ yarn db:deploy
+$ pnpm db:deploy
 
 # To reset migration
-$ yarn db:migrate:reset
+$ pnpm db:migrate:reset
 
 # To create only migration
-$ yarn db:migrate:create
+$ pnpm db:migrate:create
 
 # To apply migration
-$ yarn db:migrate:dev
+$ pnpm db:migrate:dev
 ```
 
 ## Build docker image

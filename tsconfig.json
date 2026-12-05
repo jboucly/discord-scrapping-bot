@@ -1,13 +1,11 @@
 {
-	// "ts-node": {
-	// 	"require": ["tsconfig-paths/register"]
-	// },
 	"compilerOptions": {
 		"lib": ["ES2024", "DOM"],
 		"target": "ES2024",
 		"module": "CommonJS",
+		"rootDir": "./src",
 		"outDir": "./dist",
-		"declaration": true,
+		"types": ["node"],
 		"esModuleInterop": true,
 		"forceConsistentCasingInFileNames": true,
 		"strict": true,
@@ -22,7 +20,6 @@
 		"emitDecoratorMetadata": true,
 		"strictPropertyInitialization": false,
 
-		"baseUrl": ".",
 		"paths": {
 			"@common/*": ["./src/common/*"],
 			"@events/*": ["./src/events/*"],
