@@ -10,7 +10,6 @@
 		"node": "26.14.0"
 	},
 	"scripts": {
-		"heroku-postbuild": "pnpm db:generate && pnpm build && mkdir ./.cache && mv /app/.cache/puppeteer ./.cache",
 		"dev": "nodemon",
 		"start": "node dist/index.js",
 		"build": "rimraf dist && tsc",

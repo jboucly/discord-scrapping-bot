@@ -15,6 +15,9 @@ RUN apt-get update && apt-get install -y \
 	libxtst6 \
 	&& rm -rf /var/lib/apt/lists/*
 
+# Use the system Chromium installed above (can be overridden with --env-file)
+ENV CHROME_BIN=/usr/bin/chromium
+
 # Corepack is no longer bundled with Node 25+, install pnpm directly
 RUN npm install -g pnpm@12.26.0
 

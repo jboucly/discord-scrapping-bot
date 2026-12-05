@@ -27,7 +27,7 @@ pnpm db:migrate:dev             # create/apply migrations in dev
 pnpm db:deploy                  # apply migrations (prod)
 ```
 
-There is no test suite and no linter besides Prettier; CI (`.github/workflows/default.yml`) only runs `pnpm prettier`, `pnpm db:generate` and `pnpm build`. Pushing a `prod/*` tag deploys to Heroku (`release.yml`, `Procfile`); there is also a Docker image (`Dockerfile`, `scripts/start-prod.sh`).
+There is no test suite and no linter besides Prettier; CI (`.github/workflows/default.yml`) only runs `pnpm prettier`, `pnpm db:generate` and `pnpm build`. Deployment is done with the Docker image (`Dockerfile`, `scripts/start-prod.sh`).
 
 ## Architecture
 

@@ -24,7 +24,7 @@ const getBrowserConfig = () => {
 		return {
 			headless: true,
 			devtools: false,
-			executablePath: process.env.CHROME_BIN ?? '/app/.chrome-for-testing/chrome-linux64/chrome',
+			executablePath: process.env.CHROME_BIN ?? undefined,
 			args: [
 				'--no-sandbox',
 				'--devtools-flags=disable'
