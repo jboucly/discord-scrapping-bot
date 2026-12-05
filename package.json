@@ -1,6 +1,6 @@
 {
 	"name": "discord-scrapping-bot",
-	"version": "1.0.0",
+	"version": "2.0.0",
 	"description": "Discord bot for scrapping websites",
 	"main": "dist/index.js",
 	"repository": "git@github.com:jboucly/discord-scrapping-bot.git",
@@ -36,20 +36,20 @@
 		"dotenv": "^18.0.10",
 		"lodash": "^4.18.1",
 		"module-alias": "^2.3.5",
-		"prettier": "^3.10.2",
 		"prisma": "7.10.1",
 		"puppeteer": "^26.0.0",
 		"puppeteer-extra": "^3.3.6",
 		"puppeteer-extra-plugin-adblocker": "^2.13.6",
-		"puppeteer-extra-plugin-stealth": "^2.11.2",
-		"rimraf": "^6.1.4",
-		"typescript": "^7.0.2"
+		"puppeteer-extra-plugin-stealth": "^2.11.2"
 	},
 	"devDependencies": {
 		"@types/lodash": "^4.17.28",
 		"@types/node": "^26.6.11",
 		"nodemon": "^3.1.14",
-		"tsx": "^4.23.15"
+		"prettier": "^3.10.2",
+		"rimraf": "^6.1.4",
+		"tsx": "^4.23.15",
+		"typescript": "^7.0.2"
 	},
 	"_moduleAliases": {
 		"@common": "./dist/common",

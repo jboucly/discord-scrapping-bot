@@ -158,18 +158,35 @@ $ pnpm db:migrate:create
 $ pnpm db:migrate:dev
 ```
 
-## Build docker image
+## Release
+
+Pushing a semver tag (`2.0.0` or `v2.0.0`) runs the `Release` workflow, which:
+
+1. checks that the tag matches the `version` of `package.json`,
+2. builds the Docker image (`linux/amd64`) and pushes it to `ghcr.io/jboucly/discord-scrapping-bot` with the tags `2.0.0`, `2.0`, `2` and `latest`,
+3. creates the GitHub release with generated notes.
+
+```bash
+# bump the version in package.json (and the CHANGELOG), commit, then:
+$ git tag 2.0.0
+$ git push origin 2.0.0
+```
+
+## Docker image
 
 Create your `.env.prd` file with the following content from the `.env.example` file.
 
-Run the following command to build the docker image.
+Pull the published image, or build it locally:
 
 ```bash
-$ docker build -t discord-bot .
+$ docker pull ghcr.io/jboucly/discord-scrapping-bot:latest
+# or
+$ docker build -t ghcr.io/jboucly/discord-scrapping-bot:latest .
 ```
 
-Run the following command to start the docker container.
+Apply the database migrations, then start the container:
 
 ```bash
-$ docker run -d --name discord-bot-prd --env-file .env.prd --add-host=host.docker.internal:host-gateway discord-bot
+$ docker run --rm --env-file .env.prd --add-host=host.docker.internal:host-gateway ghcr.io/jboucly/discord-scrapping-bot:latest pnpm db:deploy
+$ docker run -d --name discord-bot-prd --env-file .env.prd --add-host=host.docker.internal:host-gateway ghcr.io/jboucly/discord-scrapping-bot:latest
 ```
