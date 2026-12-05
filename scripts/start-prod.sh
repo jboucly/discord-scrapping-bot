@@ -11,11 +11,11 @@ docker-compose up -d postgresql
 git pull
 
 # Build new version
-yarn build
+pnpm build
 
 # Deploy new version
-yarn deploy
-yarn db:deploy
+pnpm run deploy
+pnpm db:deploy
 
 # Restart server
 docker run --restart=always -d --name discord-bot-prd --env-file .env.prd --add-host=host.docker.internal:host-gateway discord-bot
