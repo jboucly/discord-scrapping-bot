@@ -29,6 +29,10 @@ pnpm db:deploy                  # apply migrations (prod)
 
 There is no test suite and no linter besides Prettier; CI (`.github/workflows/default.yml`) only runs `pnpm prettier`, `pnpm db:generate` and `pnpm build`. Pushing a semver tag (`2.0.0` / `v2.0.0`, must equal `package.json` version) runs `release.yml`: builds the multi-stage `Dockerfile` (build stage, then a slim runtime with system Chromium and prod deps only), pushes it to `ghcr.io/jboucly/discord-scrapping-bot` and creates the GitHub release. Build-only tools (typescript, prettier, rimraf) must stay in `devDependencies`; the `prisma` CLI stays in `dependencies` to run `pnpm db:deploy` from the image.
 
+## Production
+
+Deployed with [docker-compose.prod.yml](docker-compose.prod.yml) (saved as `compose.yaml` in the deployment folder) and `.env.prd` (template [.env.prd.example](.env.prd.example)). Services: `postgres` (named volume, no published port), `migrate` (one-shot `pnpm db:deploy`) and `bot` (starts after `migrate` completed, `shm_size: 1gb` for Chromium, rotated logs). Image pinned to `:2`, updated by hand with `docker compose pull && docker compose up -d`. Slash commands are registered with `docker compose exec bot node dist/deploy-commands.js`. [scripts/backup-db.sh](scripts/backup-db.sh) is the daily `pg_dump` cron (last 2 dumps kept). Public guide: [docs/deployment.md](docs/deployment.md); a change to the compose file, the env variables or the backup script must be reflected there. Keep the repository free of details about the maintainer's own server (host names, IDs, storage, network, backup schedule): they belong to the private homelab documentation, not here.
+
 ## Architecture
 
 - **Entry**: [src/index.ts](src/index.ts) loads `dotenv` and `module-alias/register`, then [src/discord-bot.ts](src/discord-bot.ts) logs in and initialises two event classes in [src/events/](src/events/):
