@@ -3,8 +3,11 @@ import { Ad } from '@commands/ad-tracker/types/ad.type';
 import puppeteer, { sleep } from '@common/clients/puppeteer.client';
 import { PuppeteerUtils } from '@common/utils/puppeteer.utils';
 import { AdTrackers } from '@common/prisma/generated/client';
+import { Logger } from '@common/utils/logger.utils';
 
 export class OuestfranceImmoTrackerProvider implements ITrackerProvider {
+	private readonly logger = new Logger('AD TRACKER');
+
 	public async getAds(adTracker: AdTrackers): Promise<Ad[]> {
 		const browser = await puppeteer.launch(PuppeteerUtils.getBrowserConfig());
 		const page = await browser.newPage();
@@ -57,8 +60,7 @@ export class OuestfranceImmoTrackerProvider implements ITrackerProvider {
 		} catch (error) {
 			await browser.close();
 
-			console.error('[ADS TRACKER EVENT] - Error while getting ads for Ouestfrance immo');
-			console.error(error);
+			this.logger.error('Error while getting ads for Ouestfrance immo', error);
 			return [];
 		}
 	}

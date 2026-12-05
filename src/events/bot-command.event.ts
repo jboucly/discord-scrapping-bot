@@ -1,4 +1,5 @@
 import { AdTrackerCommandEvent } from '@commands/ad-tracker/events/ad-tracker-command.event';
+import { Logger } from '@common/utils/logger.utils';
 import { Client, Collection, Events, RESTPostAPIChatInputApplicationCommandsJSONBody } from 'discord.js';
 import { Commands } from '../commands';
 import { DailyCommandEvent } from '../commands/daily/events/daily-command.event';
@@ -12,6 +13,8 @@ export class BotCommandEvent {
 			execute: (interaction: any, client: Client) => Promise<void>;
 		}
 	>;
+
+	private readonly logger = new Logger('COMMAND');
 
 	constructor(
 		private readonly client: Client,
@@ -52,14 +55,18 @@ export class BotCommandEvent {
 			const command = this.collection.get(interaction.commandName);
 
 			if (!command) {
-				console.error(`No command matching ${interaction.commandName} was found.`);
+				this.logger.error(`No command matching ${interaction.commandName} was found`);
 				return;
 			}
+
+			const subcommand = interaction.options.getSubcommand(false);
+			const name = `/${interaction.commandName}${subcommand ? ` ${subcommand}` : ''}`;
+			this.logger.info(`${name} by ${interaction.user.tag} in channel ${interaction.channelId}`);
 
 			try {
 				await (command as any).execute(interaction, this.client);
 			} catch (error) {
-				console.error(error);
+				this.logger.error(`${name} failed`, error);
 				await interaction.reply({
 					content: 'There was an error while executing this command!',
 					ephemeral: true
