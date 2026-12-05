@@ -86,12 +86,13 @@ export class AdTrackerCommandEvent implements IEvent {
 
 			if (!treatyAd) {
 				const embedMessage = this.createEmbeds(ad, adTracker.type);
-				await this.saveTreatyAds(ad, adTracker.id);
 
+				// Send first, then mark as treated: a failed send (e.g. missing channel access) is retried next run
 				await channel.send({
 					embeds: [embedMessage],
 					content: `New ads for research : ${adTracker.name} 🚀`
 				});
+				await this.saveTreatyAds(ad, adTracker.id);
 				nbMessage++;
 			}
 		}
