@@ -27,7 +27,7 @@ pnpm db:migrate:dev             # create/apply migrations in dev
 pnpm db:deploy                  # apply migrations (prod)
 ```
 
-There is no test suite and no linter besides Prettier; CI (`.github/workflows/default.yml`) only runs `pnpm prettier`, `pnpm db:generate` and `pnpm build`. Pushing a semver tag (`2.0.0` / `v2.0.0`, must equal `package.json` version) runs `release.yml`: builds the multi-stage `Dockerfile` (build stage, then a slim runtime with system Chromium and prod deps only), pushes it to `ghcr.io/jboucly/discord-scrapping-bot` and creates the GitHub release. Build-only tools (typescript, prettier, rimraf) must stay in `devDependencies`; the `prisma` CLI stays in `dependencies` to run `pnpm db:deploy` from the image.
+There is no test suite and no linter besides Prettier; CI (`.github/workflows/default.yml`) only runs `pnpm prettier`, `pnpm db:generate` and `pnpm build`. Pushing a semver tag (`2.0.0` / `v2.0.0`, must equal `package.json` version) runs `release.yml`: builds the multi-stage `Dockerfile` (build stage, then a slim runtime with system Chromium and prod deps only), pushes it to `ghcr.io/jboucly/discord-scrapping-bot` and creates the GitHub release. If the repository variable `DEPLOY_DISPATCH_REPO` is set, it then sends a `repository_dispatch` (`deploy-discord-bot`, `client_payload.version`) to that repository with the `DEPLOY_DISPATCH_TOKEN` secret, so a private repository can deploy the release. Build-only tools (typescript, prettier, rimraf) must stay in `devDependencies`; the `prisma` CLI stays in `dependencies` to run `pnpm db:deploy` from the image.
 
 ## Production
 
