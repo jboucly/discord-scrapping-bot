@@ -74,3 +74,15 @@ jobs:
                     --generate-notes \
                     --verify-tag \
                     --notes "Docker image: \`${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:${GITHUB_REF_NAME#v}\`"
+
+            # Optional: lets a private repository deploy the release (repository_dispatch "deploy-discord-bot").
+            # Skipped unless the DEPLOY_DISPATCH_REPO variable is set, so forks are unaffected
+            - name: Trigger deployment
+              if: vars.DEPLOY_DISPATCH_REPO != ''
+              env:
+                  GH_TOKEN: ${{ secrets.DEPLOY_DISPATCH_TOKEN }}
+                  DISPATCH_REPO: ${{ vars.DEPLOY_DISPATCH_REPO }}
+              run: |
+                  gh api "repos/$DISPATCH_REPO/dispatches" \
+                    -f event_type=deploy-discord-bot \
+                    -f "client_payload[version]=${GITHUB_REF_NAME#v}"
