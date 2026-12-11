@@ -1,6 +1,6 @@
 {
 	"name": "discord-scrapping-bot",
-	"version": "2.0.1",
+	"version": "2.0.2",
 	"description": "Discord bot for scrapping websites",
 	"main": "dist/index.js",
 	"repository": "git@github.com:jboucly/discord-scrapping-bot.git",
